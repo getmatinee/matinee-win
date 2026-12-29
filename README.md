@@ -47,7 +47,7 @@ The first build cross-compiles FFmpeg and the static libraries it links, which t
 
 The Node.js Windows zip and the Linux archive for the web build are cached per version in `cache/`. `SOURCES/fetch-node.sh`, which `fetch-source.sh` copies from matinee-web, checks each against the Node.js `SHASUMS256.txt` on download. WinSW is pinned in build.sh as `WINSW_VERSION` with its `WINSW_SHA256`, cached as `cache/WinSW-<version>-x64.exe`, and checked against that SHA-256 on every build, so a mismatch stops the build. Changing the version means updating both values.
 
-On a tag push, the workflow builds the payload on Linux, compiles the installer on a Windows runner, and attaches the installer and a `SHA256SUMS` file to the GitHub release.
+`.github/workflows/build.yml` runs on pushes to `dev` and `main`, on pull requests to `dev`, on `v*` tags and by hand. It builds the payload on Linux and compiles the installer on a Windows runner with the Inno Setup 6 of the runner image. A branch build packages the release named in `VERSION` and keeps the installer as a workflow artifact, so the tag of that release must exist in matinee-server and matinee-web. On a tag push, the workflow attaches the installer and a `SHA256SUMS` file to the GitHub release.
 
 ## Upgrades and uninstall
 
