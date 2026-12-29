@@ -1,0 +1,107 @@
+# Copyright (C) 2024-2026 Swissmakers GmbH
+# Author: Michael André Reber
+# License: AGPL-3.0-or-later
+# https://github.com/getmatinee/matinee
+#
+# Builds the payload on Linux, compiles the installer with Inno Setup on Windows and attaches it to the release on tag pushes
+
+name: build
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Matinee tag to build (vX.Y.Z)
+        required: true
+
+jobs:
+  payload:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/cache@v6.1.0
+        with:
+          path: cache
+          key: ffmpeg-win-x64-${{ github.run_id }}
+          restore-keys: ffmpeg-win-x64-
+
+      - name: Build payload
+        id: build
+        env:
+          tag: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          ./build.sh --tag "$tag"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7.0.1
+        with:
+          name: payload
+          path: dist
+          include-hidden-files: true
+
+  installer:
+    needs: payload
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/download-artifact@v8.0.1
+        with:
+          name: payload
+          path: dist
+
+      - name: Verify Windows payload
+        shell: pwsh
+        run: |
+          & .\scripts\service-config.test.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Service configuration tests failed' }
+          if (-not (Test-Path 'dist/web/.next/BUILD_ID')) {
+            throw 'The standalone Next.js build is missing'
+          }
+          foreach ($binary in 'ffmpeg', 'ffprobe') {
+            & ".\dist\ffmpeg\bin\$binary.exe" -version
+            if ($LASTEXITCODE -ne 0) { throw "$binary could not start" }
+          }
+          & .\dist\node\node.exe -e "require('./dist/web/node_modules/sharp')({create:{width:8,height:8,channels:3,background:'red'}}).png().toBuffer().then(() => console.log('Windows image processing passed'))"
+          if ($LASTEXITCODE -ne 0) { throw 'Windows image processing failed' }
+
+      - name: Compile installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          & .\scripts\installer-exit.test.ps1 -Compiler "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Installer exit status tests failed' }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" `
+            "-DMyAppVersion=${{ needs.payload.outputs.version }}" matinee.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
+
+      - uses: actions/upload-artifact@v7.0.1
+        with:
+          name: installer
+          path: out/*.exe
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: installer
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8.0.1
+        with:
+          name: installer
+          path: artifacts
+      - name: Checksum release packages
+        run: |
+          cd artifacts
+          find . -type f -name '*.exe' -print0 | sort -z | xargs -0 sha256sum | sed -E 's#  .*/#  #' > SHA256SUMS
+      - uses: softprops/action-gh-release@v3.0.3
+        with:
+          files: |
+            artifacts/*.exe
+            artifacts/SHA256SUMS

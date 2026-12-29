@@ -1,0 +1,26 @@
+<!--
+  Copyright (C) 2024-2026 Swissmakers GmbH
+  Author: Michael André Reber
+  License: AGPL-3.0-or-later
+  https://github.com/getmatinee/matinee
+-->
+
+<!-- WinSW template for the Matinee web interface, served by the bundled Node.js on port 3000 -->
+<service>
+  <id>MatineeWeb</id>
+  <name>Matinee Web</name>
+  <description>Matinee web interface.</description>
+  <executable>@APPDIR@\node\node.exe</executable>
+  <arguments>"@APPDIR@\web\server.js"</arguments>
+  <workingdirectory>@APPDIR@\web</workingdirectory>
+  <env name="NODE_ENV" value="production"/>
+  <env name="PORT" value="3000"/>
+  <env name="HOSTNAME" value="0.0.0.0"/>
+  <log mode="roll-by-size">
+    <logpath>@DATADIR@\logs</logpath>
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>4</keepFiles>
+  </log>
+  <onfailure action="restart" delay="5 sec"/>
+  <depend>MatineeServer</depend>
+</service>

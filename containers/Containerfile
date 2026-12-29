@@ -1,0 +1,26 @@
+# Copyright (C) 2024-2026 Swissmakers GmbH
+# Author: Michael André Reber
+# License: AGPL-3.0-or-later
+# https://github.com/getmatinee/matinee
+#
+# Payload build container that cross-compiles the Go backend. build.sh supplies the checksum-verified Linux Node for the web build
+
+FROM debian:trixie
+
+ARG GO_VERSION=1.27.1
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+        git \
+        unzip \
+        xz-utils \
+        zstd \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN arch="$(dpkg --print-architecture)"; \
+    curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-${arch}.tar.gz" \
+        | tar -xz -C /usr/local
+
+ENV PATH=/usr/local/go/bin:$PATH
