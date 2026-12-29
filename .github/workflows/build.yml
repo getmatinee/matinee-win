@@ -94,9 +94,23 @@ jobs:
           name: installer
           path: out/*.exe
 
+  # The installer runs unattended on a clean machine and has to play media before a release can publish it
+  install:
+    needs: installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.1
+        with:
+          name: installer
+          path: installer
+      - name: Install Matinee, play media and uninstall it
+        shell: pwsh
+        run: .\tests\install.ps1 (Get-Item installer\*.exe).FullName
+
   release:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: installer
+    needs: install
     runs-on: ubuntu-24.04
     permissions:
       contents: write
