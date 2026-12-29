@@ -113,9 +113,9 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usPostUninstall then
   begin
-    if MsgBox('Also delete the Matinee data folder (database, metadata, settings)?'
+    if SuppressibleMsgBox('Also delete the Matinee data folder (database, metadata, settings)?'
       + #13#10 + ExpandConstant('{commonappdata}\Matinee'),
-      mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+      mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then
       DelTree(ExpandConstant('{commonappdata}\Matinee'), True, True, True);
   end;
 end;

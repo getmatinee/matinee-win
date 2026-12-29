@@ -8,7 +8,7 @@
 set -euo pipefail
 
 REPO_BASE="${REPO_BASE:-https://github.com/getmatinee}"
-FFMPEG_REF="${FFMPEG_REF:-ef00c3c44b0e0262eea5829c573f460fd13150cd}"
+FFMPEG_REF="${FFMPEG_REF:-7d045d82b547a1fbaa85a1d51e982a18f5f2f90a}"
 OUTDIR="${OUTDIR:-$(pwd)/SOURCES}"
 
 usage() {
