@@ -38,7 +38,7 @@ Tunables:
 | `NODE_VERSION` | build.sh environment | 24.21.0 | Node.js runtime bundled as `node.exe` and used for the web build |
 | `ISCC_IMAGE` | build.sh environment | `docker.io/amake/innosetup` | Inno Setup image that `--installer` runs |
 | `JOBS` | build.sh environment | 4 | FFmpeg compile parallelism |
-| `FFMPEG_REF` | fetch-source.sh environment | `ef00c3c44b0e0262eea5829c573f460fd13150cd` | Reviewed matinee-ffmpeg commit for `--tag` builds |
+| `FFMPEG_REF` | fetch-source.sh environment | `7d045d82b547a1fbaa85a1d51e982a18f5f2f90a` | Reviewed matinee-ffmpeg commit for `--tag` builds |
 | `REPO_BASE` | fetch-source.sh environment | `https://github.com/getmatinee` | Base URL the component repos are cloned from |
 
 The Go toolchain is pinned as the `GO_VERSION` build argument in `containers/Containerfile`.
